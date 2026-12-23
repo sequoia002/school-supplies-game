@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>School Supplies & Colors - English Game</title>
+<style>
+  :root {
+    --bg-top: #E0F2FE;
+    --bg-bottom: #FEF3C7;
+    --desk-color: #D97706;
+    --desk-surface: #FDE68A;
+    --card-bg: #FFFFFF;
+    --primary: #3B82F6;
+    --success: #10B981;
+    --error: #EF4444;
+    --text-main: #1E293B;
+    --outline: #1E293B;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: 'Comic Sans MS', 'Chalkboard SE', 'Trebuchet MS', 'Rounded Mplus 1c', system-ui, -apple-system, sans-serif;
+    background: linear-gradient(180deg, var(--bg-top) 0%, #BAE6FD 55%, var(--bg-bottom) 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    color: var(--text-main);
+    position: relative;
+  }
+
+  /* Custom Brush Cursor */
+  #custom-brush {
+    position: fixed;
+    width: 64px;
+    height: 64px;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-6px, -58px);
+    display: none;
+    filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.25));
+    transition: transform 0.05s ease-out;
+  }
+
+  body.has-brush, body.has-brush * {
+    cursor: none !important;
+  }
+
+  /* Top Header & Progress */
+  header {
+    padding: 12px 20px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    z-index: 10;
+  }
+
+  .top-bar {
+    width: 100%;
+    max-width: 960px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .score-badge {
+    background: #FFFBEB;
+    border: 3px solid #F59E0B;
+    border-radius: 999px;
+    padding: 6px 16px;
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: #B45309;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 4px 0 #D97706;
+  }
+
+  .stars-track {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.75);
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 2px solid #93C5FD;
+  }
+
+  .star-dot {
+    width: 26px;
+    height: 26px;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .star-dot.done {
+    transform: scale(1.15);
+  }
+
+  /* Task Card */
+  .task-card {
+    background: var(--card-bg);
+    border: 4px solid #3B82F6;
+    border-radius: 28px;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 8px 0 #2563EB, 0 12px 20px rgba(37, 99, 235, 0.15);
+    max-width: 95vw;
+    transition: transform 0.25s ease, border-color 0.25s ease;
+  }
+
+  .task-card.pulse {
+    animation: popCard 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes popCard {
+    0% { transform: scale(0.92); }
+    60% { transform: scale(1.04); }
+    100% { transform: scale(1); }
+  }
+
+  .speak-btn {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 3px solid #0284C7;
+    background: #38BDF8;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: 0 4px 0 #0284C7;
+    transition: transform 0.1s ease, background 0.2s;
+  }
+
+  .speak-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #0284C7;
+  }
+
+  .speak-btn.speaking {
+    background: #F59E0B;
+    border-color: #B45309;
+    box-shadow: 0 4px 0 #B45309;
+    animation: pulseSpeaker 0.6s infinite alternate;
+  }
+
+  @keyframes pulseSpeaker {
+    from { transform: scale(1); }
+    to { transform: scale(1.1); }
+  }
+
+  .task-sentence {
+    font-size: clamp(1.35rem, 3.2vw, 2.1rem);
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    line-height: 1.25;
+    text-align: center;
+  }
+
+  .word-highlight {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    transition: background 0.2s, color 0.2s, transform 0.2s;
+  }
+
+  .word-error {
+    background: #FEE2E2;
+    color: #DC2626;
+    outline: 3px solid #EF4444;
+    animation: wiggleWord 0.4s ease;
+  }
+
+  @keyframes wiggleWord {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-6deg); }
+    75% { transform: rotate(6deg); }
+  }
+
+  /* Main Workspace / Desk */
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 6px 16px;
+    min-height: 0;
+  }
+
+  .desk-wrapper {
+    width: 100%;
+    max-width: 1020px;
+    height: 100%;
+    max-height: 520px;
+    background: #FFFBEB;
+    border: 5px solid #D97706;
+    border-radius: 36px;
+    box-shadow: 0 10px 0 #B45309, inset 0 -18px 0 #FDE68A;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #desk-svg {
+    width: 100%;
+    height: 100%;
+    max-height: 480px;
+    overflow: visible;
+  }
+
+  /* Outer group handles SVG positioning; inner .item-inner handles hover/animations safely */
+  .school-item {
+    cursor: pointer;
+  }
+
+  .item-inner {
+    transition: transform 0.18s ease-out, filter 0.18s ease-out;
+    transform-box: fill-box;
+    transform-origin: center center;
+  }
+
+  .school-item:hover .item-inner {
+    transform: scale(1.025);
+    filter: drop-shadow(0 6px 10px rgba(30, 41, 59, 0.18));
+  }
+
+  .school-item .paintable {
+    transition: fill 0.55s ease;
+  }
+
+  .item-shake .item-inner {
+    animation: shakeItem 0.45s ease-in-out;
+  }
+
+  @keyframes shakeItem {
+    0%, 100% { transform: translateX(0) rotate(0deg); }
+    20% { transform: translateX(-8px) rotate(-3deg); }
+    40% { transform: translateX(8px) rotate(3deg); }
+    60% { transform: translateX(-5px) rotate(-2deg); }
+    80% { transform: translateX(5px) rotate(2deg); }
+  }
+
+  .item-celebrate .item-inner {
+    animation: bounceItem 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes bounceItem {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.08) rotate(-2deg); }
+    70% { transform: scale(0.98) rotate(1deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+
+  /* Feedback Toast inside Desk */
+  .feedback-toast {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.8);
+    background: #10B981;
+    color: white;
+    font-size: 1.35rem;
+    font-weight: 800;
+    padding: 8px 22px;
+    border-radius: 999px;
+    border: 3px solid #047857;
+    box-shadow: 0 5px 0 #047857;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 20;
+    white-space: nowrap;
+  }
+
+  .feedback-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+
+  .feedback-toast.error {
+    background: #EF4444;
+    border-color: #B91C1C;
+    box-shadow: 0 5px 0 #B91C1C;
+  }
+
+  /* Bottom Paint Palette */
+  footer {
+    padding: 8px 14px 14px;
+    display: flex;
+    justify-content: center;
+    z-index: 15;
+  }
+
+  .palette-tray {
+    background: #FEF3C7;
+    border: 4px solid #B45309;
+    border-radius: 28px;
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    box-shadow: 0 6px 0 #92400E;
+    max-width: 98vw;
+  }
+
+  .paint-pot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #FFFFFF;
+    border: 3px solid #CBD5E1;
+    border-radius: 18px;
+    padding: 6px 10px;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 4px 0 #94A3B8;
+    min-width: 68px;
+  }
+
+  .paint-pot:hover {
+    transform: translateY(-3px);
+  }
+
+  .paint-pot.selected {
+    border-color: #1E293B;
+    transform: translateY(-6px) scale(1.07);
+    box-shadow: 0 8px 0 #1E293B;
+    background: #FEF9C3;
+  }
+
+  .pot-label {
+    font-size: 0.85rem;
+    font-weight: 800;
+    margin-top: 2px;
+    color: #1E293B;
+  }
+
+  .water-cup {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #E0F2FE;
+    border: 3px solid #0284C7;
+    border-radius: 18px;
+    padding: 6px 12px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #0369A1;
+    margin-left: 6px;
+    transition: transform 0.15s ease;
+  }
+
+  .water-cup:hover {
+    transform: translateY(-3px);
+  }
+
+  .water-cup:active {
+    transform: translateY(2px);
+  }
+
+  /* Victory Overlay & Confetti */
+  #victory-screen {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+
+  #victory-screen.active {
+    display: flex;
+  }
+
+  .victory-card {
+    background: #FFFFFF;
+    border: 6px solid #F59E0B;
+    border-radius: 36px;
+    padding: 32px 28px;
+    text-align: center;
+    max-width: 460px;
+    width: 100%;
+    box-shadow: 0 12px 0 #D97706, 0 20px 40px rgba(0,0,0,0.3);
+    animation: popCard 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+    z-index: 102;
+  }
+
+  .victory-title {
+    font-size: 2.4rem;
+    font-weight: 900;
+    color: #F59E0B;
+    text-shadow: 2px 2px 0 #FEF3C7;
+    margin-bottom: 8px;
+  }
+
+  .victory-sub {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 20px;
+  }
+
+  .final-score {
+    font-size: 2rem;
+    font-weight: 900;
+    color: #10B981;
+    background: #ECFDF5;
+    border: 3px solid #10B981;
+    border-radius: 20px;
+    padding: 10px 20px;
+    display: inline-block;
+    margin-bottom: 24px;
+  }
+
+  .play-again-btn {
+    background: #10B981;
+    color: white;
+    font-family: inherit;
+    font-size: 1.5rem;
+    font-weight: 900;
+    border: 4px solid #047857;
+    border-radius: 999px;
+    padding: 14px 36px;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #047857;
+    transition: transform 0.12s ease;
+  }
+
+  .play-again-btn:hover {
+    background: #059669;
+    transform: translateY(-2px);
+  }
+
+  .play-again-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #047857;
+  }
+
+  .confetti-piece {
+    position: fixed;
+    top: -20px;
+    width: 14px;
+    height: 14px;
+    z-index: 101;
+    pointer-events: none;
+    border-radius: 3px;
+    animation: confettiFall linear forwards;
+  }
+
+  @keyframes confettiFall {
+    0% {
+      transform: translateY(0) rotate(0deg);
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(105vh) rotate(720deg);
+      opacity: 0.9;
+    }
+  }
+
+  /* Responsive adjustments for tablets and small screens */
+  @media (max-width: 768px) {
+    header { padding: 8px 12px 4px; gap: 6px; }
+    .task-card { padding: 8px 16px; border-radius: 22px; }
+    .speak-btn { width: 46px; height: 46px; }
+    .paint-pot { min-width: 56px; padding: 4px 6px; border-radius: 14px; }
+    .pot-label { font-size: 0.75rem; }
+    .palette-tray { gap: 6px; padding: 6px 10px; }
+    .star-dot { width: 20px; height: 20px; }
+  }
+
+  @media (hover: none) and (pointer: coarse) {
+    #custom-brush { display: none !important; }
+    body.has-brush, body.has-brush * { cursor: pointer !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Custom SVG Paintbrush Cursor -->
+  <svg id="custom-brush" viewBox="0 0 64 64" fill="none">
+    <!-- Wooden Handle -->
+    <path d="M56 4C59 7 58 13 52 19L28 41L21 34L43 10C49 4 53 1 56 4Z" fill="#D97706" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M48 11L27 32" stroke="#FBBF24" stroke-width="2.5" stroke-linecap="round"/>
+    <!-- Metal Ferrule -->
+    <path d="M21 34L28 41L22 47L15 40L21 34Z" fill="#CBD5E1" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+    <!-- Brush Bristles (Color Tip) -->
+    <path id="brush-tip-color" d="M15 40L22 47C19 54 11 58 4 60C6 53 9 44 15 40Z" fill="#94A3B8" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+    <!-- Bristle Highlight -->
+    <path d="M14 45C11 48 9 52 8 55" stroke="rgba(255,255,255,0.65)" stroke-width="2" stroke-linecap="round"/>
+  </svg>
+
+  <header>
+    <div class="top-bar">
+      <div class="score-badge" title="Stars earned">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="#FBBF24" stroke="#B45309" stroke-width="2">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        </svg>
+        <span id="score-text">0 / 9</span>
+      </div>
+      <div class="stars-track" id="stars-track"></div>
+    </div>
+
+    <div class="task-card" id="task-card">
+      <button class="speak-btn" id="speak-btn" aria-label="Listen to sentence" title="Listen">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+      </button>
+      <div class="task-sentence" id="task-sentence">Loading...</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="desk-wrapper">
+      <div class="feedback-toast" id="feedback-toast">Great job!</div>
+
+      <!-- Detailed Cute Vector Desk Scene -->
+      <svg id="desk-svg" viewBox="0 0 1000 470" xmlns="http://www.w3.org/2000/svg">
+        <!-- Subtle Desk Decorative Lines -->
+        <line x1="60" y1="435" x2="940" y2="435" stroke="#F59E0B" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+        <ellipse cx="185" cy="395" rx="125" ry="18" fill="#FDE68A"/>
+        <ellipse cx="430" cy="405" rx="115" ry="16" fill="#FDE68A"/>
+        <ellipse cx="645" cy="400" rx="85" ry="15" fill="#FDE68A"/>
+        <ellipse cx="845" cy="395" rx="115" ry="18" fill="#FDE68A"/>
+
+        <!-- 1. SCHOOL BAG / BACKPACK (Left) -->
+        <g class="school-item" id="item-school_bag" data-item="school_bag" transform="translate(55, 65)">
+          <g class="item-inner">
+            <!-- Invisible hit target for easy clicking -->
+            <rect x="20" y="10" width="220" height="320" fill="transparent"/>
+            <!-- Top Handle -->
+            <path d="M95 35 C95 5, 165 5, 165 35" fill="none" stroke="#1E293B" stroke-width="11" stroke-linecap="round"/>
+            <path d="M95 35 C95 5, 165 5, 165 35" fill="none" stroke="#CBD5E1" stroke-width="5" stroke-linecap="round"/>
+            <!-- Side Pockets -->
+            <rect x="24" y="185" width="30" height="80" rx="12" fill="#E2E8F0" stroke="#1E293B" stroke-width="4.5"/>
+            <rect x="206" y="185" width="30" height="80" rx="12" fill="#E2E8F0" stroke="#1E293B" stroke-width="4.5"/>
+            <!-- Main Backpack Body (Paintable) -->
+            <path class="paintable" d="M45 95 C45 45, 215 45, 215 95 L222 290 C222 312, 204 325, 182 325 L78 325 C56 325, 38 312, 38 290 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="5" stroke-linejoin="round"/>
+            <!-- Top Flap -->
+            <path class="paintable" d="M44 105 C44 45, 216 45, 216 105 C216 142, 175 156, 130 156 C85 156, 44 142, 44 105 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="5"/>
+            <!-- Highlight on Flap -->
+            <path d="M72 72 C95 58, 155 58, 182 70" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="5" stroke-linecap="round"/>
+            <!-- Front Pocket -->
+            <rect x="68" y="195" width="124" height="100" rx="20" fill="#F8FAFC" stroke="#1E293B" stroke-width="4.5"/>
+            <!-- Cute Star Badge on Pocket -->
+            <polygon points="130,214 136,227 150,229 140,239 142,253 130,246 118,253 120,239 110,229 124,227" fill="#FDE047" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+            <!-- Straps & Buckles -->
+            <rect x="78" y="128" width="18" height="58" rx="6" fill="#CBD5E1" stroke="#1E293B" stroke-width="3.5"/>
+            <rect x="164" y="128" width="18" height="58" rx="6" fill="#CBD5E1" stroke="#1E293B" stroke-width="3.5"/>
+            <rect x="74" y="150" width="26" height="16" rx="4" fill="#FBBF24" stroke="#1E293B" stroke-width="3"/>
+            <rect x="160" y="150" width="26" height="16" rx="4" fill="#FBBF24" stroke="#1E293B" stroke-width="3"/>
+          </g>
+        </g>
+
+        <!-- 2. BOOK (Center-Left) -->
+        <g class="school-item" id="item-book" data-item="book" transform="translate(335, 165)">
+          <g class="item-inner">
+            <rect x="14" y="18" width="182" height="226" fill="transparent"/>
+            <!-- Pages Block (Bottom/Right thickness) -->
+            <path d="M35 205 L185 205 C195 205, 198 225, 185 228 L35 228 C18 228, 18 205, 35 205 Z" fill="#F8FAFC" stroke="#1E293B" stroke-width="4.5"/>
+            <line x1="36" y1="213" x2="182" y2="213" stroke="#94A3B8" stroke-width="2.5"/>
+            <line x1="36" y1="220" x2="182" y2="220" stroke="#94A3B8" stroke-width="2.5"/>
+            <!-- Main Book Cover (Paintable) -->
+            <path class="paintable" d="M36 22 L176 22 C186 22, 192 28, 192 38 L192 195 C192 203, 186 207, 176 207 L36 207 C22 207, 18 196, 18 184 L18 44 C18 30, 24 22, 36 22 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="5" stroke-linejoin="round"/>
+            <!-- Book Spine -->
+            <path d="M44 22 L44 207" stroke="#1E293B" stroke-width="4"/>
+            <path d="M31 32 L31 196" stroke="rgba(255,255,255,0.65)" stroke-width="4" stroke-linecap="round"/>
+            <!-- Label Frame on Cover -->
+            <rect x="68" y="54" width="96" height="58" rx="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="4"/>
+            <line x1="84" y1="74" x2="148" y2="74" stroke="#64748B" stroke-width="4" stroke-linecap="round"/>
+            <line x1="92" y1="92" x2="140" y2="92" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+            <!-- Bookmark Ribbon -->
+            <path d="M142 207 L142 242 L154 232 L166 242 L166 207 Z" fill="#FBBF24" stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round"/>
+          </g>
+        </g>
+
+        <!-- 3. PENCIL CASE (Center-Top) -->
+        <g class="school-item" id="item-pencil_case" data-item="pencil_case" transform="translate(330, 38)">
+          <g class="item-inner">
+            <rect x="8" y="16" width="244" height="94" fill="transparent"/>
+            <!-- Zipper Pull -->
+            <circle cx="238" cy="48" r="10" fill="#FBBF24" stroke="#1E293B" stroke-width="3.5"/>
+            <rect x="218" y="42" width="16" height="12" rx="4" fill="#CBD5E1" stroke="#1E293B" stroke-width="3.5"/>
+            <!-- Pencil Case Body (Paintable) -->
+            <rect class="paintable" x="12" y="22" width="210" height="82" rx="34" fill="#FFFFFF" stroke="#1E293B" stroke-width="5"/>
+            <!-- Zipper Track -->
+            <line x1="26" y1="48" x2="208" y2="48" stroke="#1E293B" stroke-width="4" stroke-dasharray="6 5"/>
+            <!-- Cute Patch -->
+            <rect x="52" y="64" width="84" height="24" rx="10" fill="#FFFFFF" stroke="#1E293B" stroke-width="3"/>
+            <circle cx="72" cy="76" r="5" fill="#FBBF24"/>
+            <line x1="86" y1="76" x2="122" y2="76" stroke="#64748B" stroke-width="3.5" stroke-linecap="round"/>
+            <!-- Gloss Highlight -->
+            <path d="M36 33 L115 33" stroke="rgba(255,255,255,0.75)" stroke-width="4" stroke-linecap="round"/>
+          </g>
+        </g>
+
+        <!-- 4. RULER (Center-Right Vertical/Tilted) -->
+        <g class="school-item" id="item-ruler" data-item="ruler" transform="translate(575, 45) rotate(8)">
+          <g class="item-inner">
+            <rect x="10" y="6" width="86" height="338" fill="transparent"/>
+            <!-- Ruler Body (Paintable) -->
+            <rect class="paintable" x="15" y="10" width="76" height="330" rx="14" fill="#FFFFFF" stroke="#1E293B" stroke-width="5"/>
+            <!-- Hanging Hole -->
+            <circle cx="53" cy="34" r="9" fill="#FFFBEB" stroke="#1E293B" stroke-width="3.5"/>
+            <!-- Highlight -->
+            <line x1="75" y1="55" x2="75" y2="315" stroke="rgba(255,255,255,0.75)" stroke-width="5" stroke-linecap="round"/>
+            <!-- Measurement Ticks -->
+            <g stroke="#1E293B" stroke-width="3.5" stroke-linecap="round">
+              <line x1="15" y1="65" x2="42" y2="65"/>
+              <line x1="15" y1="90" x2="30" y2="90"/>
+              <line x1="15" y1="115" x2="42" y2="115"/>
+              <line x1="15" y1="140" x2="30" y2="140"/>
+              <line x1="15" y1="165" x2="42" y2="165"/>
+              <line x1="15" y1="190" x2="30" y2="190"/>
+              <line x1="15" y1="215" x2="42" y2="215"/>
+              <line x1="15" y1="240" x2="30" y2="240"/>
+              <line x1="15" y1="265" x2="42" y2="265"/>
+              <line x1="15" y1="290" x2="30" y2="290"/>
+              <line x1="15" y1="315" x2="42" y2="315"/>
+            </g>
+          </g>
+        </g>
+
+        <!-- 5. PENCIL (Right-Center Tilted) -->
+        <g class="school-item" id="item-pencil" data-item="pencil" transform="translate(715, 42) rotate(14)">
+          <g class="item-inner">
+            <!-- Wide transparent hit area so child can easily click thin pencil -->
+            <rect x="8" y="10" width="64" height="322" fill="transparent"/>
+            <!-- Top Eraser -->
+            <path d="M22 28 C22 14, 58 14, 58 28 L58 46 L22 46 Z" fill="#FDA4AF" stroke="#1E293B" stroke-width="4.5"/>
+            <!-- Metal Ferrule -->
+            <rect x="22" y="46" width="36" height="22" fill="#CBD5E1" stroke="#1E293B" stroke-width="4.5"/>
+            <line x1="22" y1="54" x2="58" y2="54" stroke="#1E293B" stroke-width="2.5"/>
+            <line x1="22" y1="60" x2="58" y2="60" stroke="#1E293B" stroke-width="2.5"/>
+            <!-- Pencil Barrel (Paintable) -->
+            <rect class="paintable" x="22" y="68" width="36" height="205" fill="#FFFFFF" stroke="#1E293B" stroke-width="5"/>
+            <!-- Facet Lines -->
+            <line x1="34" y1="68" x2="34" y2="273" stroke="#1E293B" stroke-width="2.5" opacity="0.45"/>
+            <line x1="46" y1="68" x2="46" y2="273" stroke="#1E293B" stroke-width="2.5" opacity="0.45"/>
+            <!-- Sharpened Wood Cone -->
+            <polygon points="22,273 58,273 40,328" fill="#FDE68A" stroke="#1E293B" stroke-width="4.5" stroke-linejoin="round"/>
+            <!-- Graphite Lead Tip -->
+            <polygon points="34,310 46,310 40,328" fill="#1E293B" stroke="#1E293B" stroke-width="2" stroke-linejoin="round"/>
+          </g>
+        </g>
+
+        <!-- 6. ERASER (Bottom-Center-Right) -->
+        <g class="school-item" id="item-eraser" data-item="eraser" transform="translate(655, 325) rotate(-8)">
+          <g class="item-inner">
+            <rect x="6" y="8" width="124" height="70" fill="transparent"/>
+            <!-- Soft Rubber Tip -->
+            <rect x="10" y="14" width="115" height="58" rx="16" fill="#F8FAFC" stroke="#1E293B" stroke-width="4.5"/>
+            <!-- Paper Sleeve (Paintable) -->
+            <rect class="paintable" x="42" y="12" width="76" height="62" rx="10" fill="#FFFFFF" stroke="#1E293B" stroke-width="5"/>
+            <!-- Cute Stripes & Smile on Sleeve -->
+            <line x1="54" y1="12" x2="54" y2="74" stroke="#1E293B" stroke-width="3"/>
+            <circle cx="76" cy="38" r="3.5" fill="#1E293B"/>
+            <circle cx="96" cy="38" r="3.5" fill="#1E293B"/>
+            <path d="M81 48 Q86 54 91 48" fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+          </g>
+        </g>
+
+        <!-- 7. SCISSORS (Far Right) -->
+        <g class="school-item" id="item-scissors" data-item="scissors" transform="translate(805, 95)">
+          <g class="item-inner">
+            <rect x="8" y="14" width="154" height="280" fill="transparent"/>
+            <!-- Metal Blades -->
+            <path d="M72 175 L42 32 C39 18, 54 14, 62 28 L94 170 Z" fill="#E2E8F0" stroke="#1E293B" stroke-width="4.5" stroke-linejoin="round"/>
+            <path d="M98 175 L128 32 C131 18, 116 14, 108 28 L76 170 Z" fill="#CBD5E1" stroke="#1E293B" stroke-width="4.5" stroke-linejoin="round"/>
+            <!-- Pivot Screw -->
+            <circle cx="85" cy="152" r="7" fill="#FBBF24" stroke="#1E293B" stroke-width="3.5"/>
+            <!-- Left Plastic Handle (Paintable) -->
+            <path class="paintable" fill-rule="evenodd" d="M56 170 C24 170, 8 205, 12 245 C16 282, 46 298, 70 288 C88 280, 92 252, 84 222 L82 170 Z M48 202 C34 204, 28 224, 32 246 C36 266, 52 272, 62 266 C72 260, 72 238, 66 218 C62 206, 54 201, 48 202 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="5" stroke-linejoin="round"/>
+            <!-- Right Plastic Handle (Paintable) -->
+            <path class="paintable" fill-rule="evenodd" d="M114 170 C146 170, 162 205, 158 245 C154 282, 124 298, 100 288 C82 280, 78 252, 86 222 L88 170 Z M122 202 C136 204, 142 224, 138 246 C134 266, 118 272, 108 266 C98 260, 98 238, 104 218 C108 206, 116 201, 122 202 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="5" stroke-linejoin="round"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+  </main>
+
+  <footer>
+    <div class="palette-tray" id="palette-tray">
+      <!-- Paint pots injected by JS -->
+      <button class="water-cup" id="water-cup" title="Wash brush">
+        <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+          <path d="M8 10 L32 10 L29 35 C29 36.5 27.5 37 26 37 L14 37 C12.5 37 11 36.5 11 35 Z" fill="#BAE6FD" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M9.5 18 Q15 15 20 18 T30.5 18 L29 35 L11 35 Z" fill="#38BDF8"/>
+          <ellipse cx="20" cy="10" rx="12" ry="3.5" fill="#E0F2FE" stroke="#1E293B" stroke-width="3"/>
+          <circle cx="16" cy="25" r="2" fill="#FFFFFF" opacity="0.8"/>
+          <circle cx="24" cy="29" r="1.5" fill="#FFFFFF" opacity="0.8"/>
+        </svg>
+        <span class="pot-label">Clean</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Victory Modal -->
+  <div id="victory-screen">
+    <div class="victory-card">
+      <div style="margin-bottom: 10px;">
+        <svg width="84" height="84" viewBox="0 0 64 64" fill="#FBBF24" stroke="#B45309" stroke-width="3">
+          <polygon points="32 4 40.5 21.2 59.5 24 45.7 37.4 49 56.3 32 47.4 15 56.3 18.3 37.4 4.5 24 23.5 21.2 32 4"/>
+        </svg>
+      </div>
+      <div class="victory-title">Awesome Job!</div>
+      <div class="victory-sub">You colored all the school supplies!</div>
+      <div class="final-score" id="final-score">9 / 9 Stars</div>
+      <br>
+      <button class="play-again-btn" id="play-again-btn">Play Again</button>
+    </div>
+  </div>
+
+<script>
+(function() {
+  // 1. Game Data
+  const COLORS = [
+    { id: 'red',    name: 'Red',    hex: '#EF4444' },
+    { id: 'blue',   name: 'Blue',   hex: '#3B82F6' },
+    { id: 'green',  name: 'Green',  hex: '#22C55E' },
+    { id: 'yellow', name: 'Yellow', hex: '#FACC15' },
+    { id: 'orange', name: 'Orange', hex: '#F97316' },
+    { id: 'purple', name: 'Purple', hex: '#A855F7' },
+    { id: 'pink',   name: 'Pink',   hex: '#F472B6' },
+    { id: 'brown',  name: 'Brown',  hex: '#92400E' }
+  ];
+
+  const ITEMS = [
+    { id: 'pencil_case', label: 'pencil case' },
+    { id: 'school_bag',  label: 'school bag' },
+    { id: 'ruler',       label: 'ruler' },
+    { id: 'pencil',      label: 'pencil' },
+    { id: 'eraser',      label: 'eraser' },
+    { id: 'book',        label: 'book' },
+    { id: 'scissors',    label: 'scissors' }
+  ];
+
+  const TOTAL_TASKS = 9;
+  let tasks = [];
+  let currentTaskIndex = 0;
+  let selectedColor = null;
+  let isTransitioning = false;
+  let audioCtx = null;
+
+  // DOM Elements
+  const paletteTray = document.getElementById('palette-tray');
+  const waterCup = document.getElementById('water-cup');
+  const taskSentenceEl = document.getElementById('task-sentence');
+  const taskCardEl = document.getElementById('task-card');
+  const speakBtn = document.getElementById('speak-btn');
+  const scoreText = document.getElementById('score-text');
+  const starsTrack = document.getElementById('stars-track');
+  const feedbackToast = document.getElementById('feedback-toast');
+  const victoryScreen = document.getElementById('victory-screen');
+  const finalScoreEl = document.getElementById('final-score');
+  const playAgainBtn = document.getElementById('play-again-btn');
+  const customBrush = document.getElementById('custom-brush');
+  const brushTipColor = document.getElementById('brush-tip-color');
+
+  // 2. Web Audio API Synthesizer (No external files)
+  function initAudio() {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) audioCtx = new AudioContext();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function playTone(freq, type, duration, startTimeOffset = 0, vol = 0.18) {
+    initAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime + startTimeOffset;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  function playDipSound() {
+    playTone(520, 'sine', 0.12, 0, 0.14);
+    playTone(780, 'sine', 0.14, 0.05, 0.12);
+  }
+
+  function playWashSound() {
+    playTone(680, 'sine', 0.1, 0, 0.12);
+    playTone(460, 'sine', 0.14, 0.06, 0.12);
+  }
+
+  function playSuccessSound() {
+    playTone(523.25, 'triangle', 0.18, 0.00, 0.2); // C5
+    playTone(659.25, 'triangle', 0.18, 0.10, 0.2); // E5
+    playTone(783.99, 'triangle', 0.22, 0.20, 0.2); // G5
+    playTone(1046.5, 'triangle', 0.38, 0.30, 0.22); // C6
+  }
+
+  function playErrorSound() {
+    playTone(260, 'sawtooth', 0.18, 0.00, 0.12);
+    playTone(210, 'sawtooth', 0.24, 0.14, 0.12);
+  }
+
+  function playVictorySound() {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+    notes.forEach((n, idx) => {
+      playTone(n, 'triangle', idx === notes.length - 1 ? 0.5 : 0.16, idx * 0.12, 0.22);
+    });
+  }
+
+  // 3. Web Speech API (TTS)
+  function speakText(text, rate = 0.85) {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voices = window.speechSynthesis.getVoices();
+    const enVoice = voices.find(v => v.lang === 'en-US') ||
+                    voices.find(v => v.lang === 'en-GB') ||
+                    voices.find(v => v.lang && v.lang.startsWith('en'));
+    if (enVoice) utterance.voice = enVoice;
+    utterance.lang = enVoice ? enVoice.lang : 'en-US';
+    utterance.rate = rate;
+    utterance.pitch = 1.08;
+
+    utterance.onstart = () => speakBtn.classList.add('speaking');
+    utterance.onend = () => speakBtn.classList.remove('speaking');
+    utterance.onerror = () => speakBtn.classList.remove('speaking');
+
+    window.speechSynthesis.speak(utterance);
+  }
+
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+  }
+
+  // 4. Build Palette UI
+  function buildPalette() {
+    COLORS.forEach(color => {
+      const btn = document.createElement('button');
+      btn.className = 'paint-pot';
+      btn.dataset.color = color.id;
+      btn.setAttribute('aria-label', color.name);
+      btn.innerHTML = `
+        <svg width="36" height="36" viewBox="0 0 40 40" fill="none">
+          <rect x="7" y="12" width="26" height="23" rx="6" fill="${color.hex}" stroke="#1E293B" stroke-width="3"/>
+          <path d="M11 16 L11 30" stroke="rgba(255,255,255,0.55)" stroke-width="3" stroke-linecap="round"/>
+          <rect x="5" y="7" width="30" height="7" rx="3.5" fill="#F8FAFC" stroke="#1E293B" stroke-width="3"/>
+          <path d="M14 14 Q16 21 18 14" fill="${color.hex}"/>
+        </svg>
+        <span class="pot-label">${color.name}</span>
+      `;
+      btn.addEventListener('click', () => selectColor(color));
+      paletteTray.insertBefore(btn, waterCup);
+    });
+  }
+
+  function selectColor(color) {
+    initAudio();
+    selectedColor = color;
+    playDipSound();
+
+    document.querySelectorAll('.paint-pot').forEach(p => {
+      p.classList.toggle('selected', p.dataset.color === color.id);
+    });
+
+    brushTipColor.setAttribute('fill', color.hex);
+    document.body.classList.add('has-brush');
+    customBrush.style.display = 'block';
+  }
+
+  function clearBrush() {
+    initAudio();
+    selectedColor = null;
+    playWashSound();
+    document.querySelectorAll('.paint-pot').forEach(p => p.classList.remove('selected'));
+    brushTipColor.setAttribute('fill', '#94A3B8');
+    document.body.classList.remove('has-brush');
+    customBrush.style.display = 'none';
+  }
+
+  waterCup.addEventListener('click', clearBrush);
+
+  // Track Mouse for Custom Paintbrush
+  window.addEventListener('mousemove', (e) => {
+    if (!selectedColor) return;
+    customBrush.style.left = e.clientX + 'px';
+    customBrush.style.top = e.clientY + 'px';
+  });
+
+  // 5. Task Generation & Rendering
+  function shuffle(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function generateTasks() {
+    const shuffledItems = shuffle(ITEMS);
+    const extraItems = shuffle(ITEMS).slice(0, TOTAL_TASKS - ITEMS.length);
+    const allItems = [...shuffledItems, ...extraItems];
+
+    const lastColorByItem = {};
+    const generated = [];
+
+    allItems.forEach(item => {
+      const availableColors = COLORS.filter(c => c.id !== lastColorByItem[item.id]);
+      const chosenColor = availableColors[Math.floor(Math.random() * availableColors.length)];
+      lastColorByItem[item.id] = chosenColor.id;
+      generated.push({
+        itemId: item.id,
+        itemLabel: item.label,
+        colorId: chosenColor.id,
+        colorName: chosenColor.name.toLowerCase(),
+        colorHex: chosenColor.hex,
+        sentence: `The ${item.label} is ${chosenColor.name.toLowerCase()}.`
+      });
+    });
+
+    return generated;
+  }
+
+  function renderProgress() {
+    scoreText.textContent = `${currentTaskIndex} / ${TOTAL_TASKS}`;
+    starsTrack.innerHTML = '';
+    for (let i = 0; i < TOTAL_TASKS; i++) {
+      const isDone = i < currentTaskIndex;
+      const star = document.createElement('div');
+      star.className = 'star-dot' + (isDone ? ' done' : '');
+      star.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="${isDone ? '#FBBF24' : '#E2E8F0'}" stroke="${isDone ? '#B45309' : '#94A3B8'}" stroke-width="2">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        </svg>
+      `;
+      starsTrack.appendChild(star);
+    }
+  }
+
+  function renderCurrentTask(autoSpeak = true) {
+    const task = tasks[currentTaskIndex];
+    taskSentenceEl.innerHTML = `
+      The <span class="word-highlight" id="word-item">${task.itemLabel}</span> is
+      <span class="word-highlight" id="word-color">${task.colorName}</span>.
+    `;
+    taskCardEl.classList.remove('pulse');
+    void taskCardEl.offsetWidth;
+    taskCardEl.classList.add('pulse');
+
+    if (autoSpeak) {
+      setTimeout(() => speakText(task.sentence, 0.85), 200);
+    }
+  }
+
+  speakBtn.addEventListener('click', () => {
+    initAudio();
+    if (tasks[currentTaskIndex]) {
+      speakText(tasks[currentTaskIndex].sentence, 0.85);
+    }
+  });
+
+  // 6. Toast Helper
+  let toastTimer = null;
+  function showToast(msg, isError = false) {
+    clearTimeout(toastTimer);
+    feedbackToast.textContent = msg;
+    feedbackToast.className = 'feedback-toast show' + (isError ? ' error' : '');
+    toastTimer = setTimeout(() => {
+      feedbackToast.classList.remove('show');
+    }, 1500);
+  }
+
+  // 7. Interactive Coloring Logic
+  document.querySelectorAll('.school-item').forEach(itemEl => {
+    itemEl.addEventListener('click', () => {
+      if (isTransitioning) return;
+      initAudio();
+
+      const task = tasks[currentTaskIndex];
+      const clickedItemId = itemEl.dataset.item;
+
+      // Check if a color is picked
+      if (!selectedColor) {
+        playErrorSound();
+        showToast('Pick a paint color first!', true);
+        paletteTray.animate([
+          { transform: 'translateY(0)' },
+          { transform: 'translateY(-8px)' },
+          { transform: 'translateY(0)' }
+        ], { duration: 350 });
+        return;
+      }
+
+      const isItemRight = clickedItemId === task.itemId;
+      const isColorRight = selectedColor.id === task.colorId;
+
+      if (isItemRight && isColorRight) {
+        // SUCCESS!
+        isTransitioning = true;
+        itemEl.querySelectorAll('.paintable').forEach(part => {
+          part.setAttribute('fill', selectedColor.hex);
+        });
+
+        itemEl.classList.remove('item-celebrate');
+        void itemEl.offsetWidth;
+        itemEl.classList.add('item-celebrate');
+
+        playSuccessSound();
+        showToast('Great job! ⭐', false);
+
+        currentTaskIndex++;
+        renderProgress();
+
+        setTimeout(() => {
+          isTransitioning = false;
+          if (currentTaskIndex >= TOTAL_TASKS) {
+            triggerVictory();
+          } else {
+            renderCurrentTask(true);
+          }
+        }, 1250);
+
+      } else {
+        // MISTAKE FEEDBACK
+        playErrorSound();
+        itemEl.classList.remove('item-shake');
+        void itemEl.offsetWidth;
+        itemEl.classList.add('item-shake');
+
+        const wordItemEl = document.getElementById('word-item');
+        const wordColorEl = document.getElementById('word-color');
+        wordItemEl.classList.remove('word-error');
+        wordColorEl.classList.remove('word-error');
+        void wordItemEl.offsetWidth;
+
+        if (!isItemRight && !isColorRight) {
+          wordItemEl.classList.add('word-error');
+          wordColorEl.classList.add('word-error');
+          showToast('Check the item and color!', true);
+        } else if (!isItemRight) {
+          wordItemEl.classList.add('word-error');
+          showToast(`Find the ${task.itemLabel}!`, true);
+        } else {
+          wordColorEl.classList.add('word-error');
+          showToast(`Pick ${task.colorName} paint!`, true);
+        }
+
+        speakText('Try again!', 0.92);
+      }
+    });
+  });
+
+  // 8. Victory & Reset
+  function spawnConfetti() {
+    const confettiColors = ['#EF4444', '#3B82F6', '#22C55E', '#FACC15', '#F97316', '#A855F7', '#F472B6'];
+    for (let i = 0; i < 75; i++) {
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      piece.style.left = Math.random() * 100 + 'vw';
+      piece.style.backgroundColor = confettiColors[Math.floor(Math.random() * confettiColors.length)];
+      piece.style.width = (8 + Math.random() * 10) + 'px';
+      piece.style.height = (8 + Math.random() * 12) + 'px';
+      piece.style.animationDuration = (2.2 + Math.random() * 2.3) + 's';
+      piece.style.animationDelay = (Math.random() * 0.8) + 's';
+      document.body.appendChild(piece);
+      setTimeout(() => piece.remove(), 5200);
+    }
+  }
+
+  function triggerVictory() {
+    clearBrush();
+    finalScoreEl.textContent = `${TOTAL_TASKS} / ${TOTAL_TASKS} Stars`;
+    victoryScreen.classList.add('active');
+    playVictorySound();
+    spawnConfetti();
+    setTimeout(() => speakText('Awesome job! You did it!', 0.9), 400);
+  }
+
+  function resetItemsToWhite() {
+    document.querySelectorAll('.school-item .paintable').forEach(part => {
+      part.setAttribute('fill', '#FFFFFF');
+    });
+  }
+
+  function startNewGame() {
+    victoryScreen.classList.remove('active');
+    resetItemsToWhite();
+    tasks = generateTasks();
+    currentTaskIndex = 0;
+    isTransitioning = false;
+    renderProgress();
+    renderCurrentTask(true);
+  }
+
+  playAgainBtn.addEventListener('click', () => {
+    initAudio();
+    startNewGame();
+  });
+
+  // Initialize Game
+  buildPalette();
+  startNewGame();
+})();
+</script>
+</body>
+</html>
